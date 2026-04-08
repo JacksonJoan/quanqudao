@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.wms.mapper.WmsStatisticsMapper">
+
+    <!-- 查询总览统计数据 -->
+    <select id="selectStatisticsOverview" resultType="com.ruoyi.wms.domain.vo.WmsStatisticsVo">
+        SELECT
+            (SELECT COUNT(*) FROM wms_warehouse WHERE del_flag = '0') AS warehouseCount,
+            (SELECT COUNT(*) FROM wms_item_sku) AS skuCount,
+            (SELECT COUNT(*) FROM wms_merchant WHERE del_flag = '0') AS merchantCount,
+            (SELECT COUNT(*) FROM wms_channel WHERE del_flag = '0') AS channelCount,
+            (SELECT COUNT(*) FROM wms_receipt_order WHERE order_status = 0 AND del_flag = '0') AS pendingReceiptCount,
+            (SELECT COUNT(*) FROM wms_receipt_order WHERE DATE(create_time) = CURDATE() AND del_flag = '0') AS todayReceiptCount,
+            (SELECT COUNT(*) FROM wms_shipment_order WHERE order_status = 0 AND del_flag = '0') AS pendingShipmentCount,
+            (SELECT COUNT(*) FROM wms_shipment_order WHERE DATE(create_time) = CURDATE() AND del_flag = '0') AS todayShipmentCount,
+            (SELECT COUNT(DISTINCT inv.sku_id)
+             FROM wms_inventory inv
+             INNER JOIN wms_item_sku sku ON inv.sku_id = sku.id
+             WHERE sku.min_quantity IS NOT NULL
+               AND sku.min_quantity > 0
+               AND inv.quantity &lt; sku.min_quantity
+            ) AS alertSkuCount,
+            (SELECT COALESCE(SUM(quantity), 0) FROM wms_inventory) AS totalInventoryQuantity,
+            (SELECT COALESCE(SUM(inv.quantity * sku.cost_price), 0)
+             FROM wms_inventory inv
+             INNER JOIN wms_item_sku sku ON inv.sku_id = sku.id
+             WHERE sku.cost_price IS NOT NULL
+            ) AS totalInventoryAmount
+    </select>
+
+    <!-- 查询库存预警列表 -->
+    <select id="selectInventoryAlertList" resultType="com.ruoyi.wms.domain.vo.InventoryAlertVo">
+        SELECT
+            inv.sku_id AS skuId,
+            sku.sku_name AS skuName,
+            sku.sku_code AS skuCode,
+            item.item_name AS itemName,
+            item.item_code AS itemCode,
+            inv.warehouse_id AS warehouseId,
+            wh.warehouse_name AS warehouseName,
+            inv.quantity AS currentQuantity,
+            sku.min_quantity AS minQuantity,
+            (sku.min_quantity - inv.quantity) AS gapQuantity
+        FROM wms_inventory inv
+        INNER JOIN wms_item_sku sku ON inv.sku_id = sku.id
+        INNER JOIN wms_item item ON sku.item_id = item.id
+        INNER JOIN wms_warehouse wh ON inv.warehouse_id = wh.id
+        WHERE sku.min_quantity IS NOT NULL
+          AND sku.min_quantity > 0
+          AND inv.quantity &lt; sku.min_quantity
+        ORDER BY gapQuantity DESC
+    </select>
+
+</mapper>

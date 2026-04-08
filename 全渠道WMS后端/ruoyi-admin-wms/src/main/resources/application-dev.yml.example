@@ -1,0 +1,38 @@
+--- # 数据源配置（示例文件，请复制为 application-dev.yml 并填入真实配置）
+# ⚠️ 安全说明：
+#   1. application-dev.yml 已加入 .gitignore，请勿将含真实密码的配置提交到代码仓库
+#   2. 生产环境请修改 MySQL root 密码，并创建专用数据库账户（非 root）
+#   3. Redis 生产环境请配置密码（取消 password 注释并设置强密码）
+spring:
+  datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    dynamic:
+      p6spy: false  # 生产环境关闭性能分析插件
+      primary: master
+      strict: true
+      datasource:
+        master:
+          type: ${spring.datasource.type}
+          driverClassName: com.mysql.cj.jdbc.Driver
+          # ⚠️ 请修改为实际数据库地址、库名、用户名和密码
+          url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true
+          username: your_db_username
+          password: your_db_password
+        slave:
+          lazy: true
+          type: ${spring.datasource.type}
+          driverClassName: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true
+          username: your_db_username
+          password: your_db_password
+
+--- # Redis 配置
+spring.data:
+  redis:
+    host: localhost
+    port: 6379
+    database: 0
+    # ⚠️ 生产环境必须设置 Redis 密码
+    # password: your_redis_password
+    timeout: 10s
+    ssl.enabled: false
